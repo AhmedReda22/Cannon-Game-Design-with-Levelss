@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cannon Game</title>
+
+  <style>
+/* ===== الخطوط ===== */
+@font-face {
+  font-family: 'MyriadPro';
+  src: url('fonts/MyriadPro-Regular.woff2') format('woff2');
+  font-weight: normal;
+}
+@font-face {
+  font-family: 'MyriadPro';
+  src: url('fonts/MyriadPro-Bold.woff2') format('woff2');
+  font-weight: bold;
+}
+
+/* ===== الخلفية العامة ===== */
+body {
+  background: url('imgs/bg.png') no-repeat center center fixed;
+  background-size: cover;
+  color: white;
+  font-family: 'MyriadPro', Arial, sans-serif;
+  margin: 0;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ===== تنسيق الصفحات ===== */
+.page {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s ease-in-out;
+}
+
+.page.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+h1 {
+  font-size: 80px;
+  margin-bottom: 30px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 4px 4px 10px rgba(0,0,0,0.7);
+}
+
+p {
+  font-size: 36px;
+  text-shadow: 2px 2px 5px rgba(0,0,0,0.6);
+  margin-bottom: 40px;
+}
+
+button {
+  background-color: #c6a04f;
+  border: none;
+  color: white;
+  padding: 22px 60px;
+  font-size: 32px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.2s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+button:hover {
+  background-color: #deb965;
+  transform: scale(1.05);
+}
+
+/* ===== أزرار اختيار المستوى ===== */
+#level-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+
+/* ===== تحسين شكل أزرار اختيار المستوى ===== */
+.level-btn {
+  width: 220px;
+  height: 90px;
+  font-size: 30px; /* ↓ قللناها من 32px لتفادي خروج النص */
+  font-weight: bold;
+  line-height: 1.2;
+  padding: 10px 20px; /* ↓ تقليل المسافة الداخلية */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  box-sizing: border-box;
+  white-space: nowrap; /* يمنع النص من النزول لسطرين */
+}
+
+
+/* ===== منطقة اللعبة (Canvas) ===== */
+#gameCanvas {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 16px;
+  width: 60%; /* تم تصغير العرض */
+  height: 55%;
+  margin-top: 20px;
+  margin-left: 25%; /* يبدأ من بعد ربع الشاشة */
+  box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== عناصر التحكم ===== */
+#game-controls {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 40px;
+  font-size: 30px;
+}
+
+/* تحريك عناصر التحكم اليسرى */
+#controls-left {
+  margin-left: 25%; /* يبدأ بعد ربع الشاشة */
+  text-align: left;
+}
+
+input[type="range"] {
+  width: 350px;
+}
+
+/* ===== الشخصية والفقاعة (لكل الصفحات) ===== */
+#character-container {
+  position: absolute;
+  bottom: 50px;
+  left: 80px;
+  display: flex;
+  align-items: flex-start;
+  z-index: 10;
+}
+
+#character {
+  width: 500px;
+  height: 700px;
+  background-image: url('imgs/charachter.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.5));
+}
+
+#speech-bubble {
+  width: 620px;
+  height: 230px;
+  background-image: url('imgs/bubble-speech.png');
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  text-align: center;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+  padding: 65px 80px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+  margin-top: -130px;
+  margin-left: -200px;
+  z-index: 11;
+}
+
+/* ===== تخصيص الشخصية والفقاعة في صفحة اللعبة فقط ===== */
+#gameplay-page #character {
+  width: 320px; /* أصغر */
+  height: 450px;
+}
+
+#gameplay-page #speech-bubble {
+  width: 240px;   /* ✅ تم التصغير من 360px إلى 290px */
+  height: 120px;  /* ✅ تم التصغير من 150px إلى 120px */
+  font-size: 22px;  /* ✅ حجم الخط أصغر */
+  padding: 30px 40px; /* ✅ تقليل الحشوة الداخلية */
+  margin-top: -70px;  /* ✅ رفع الفقاعة شوية */
+  margin-left: -150px; /* ✅ جعلها أقرب للشخصية */
+}
+
+
+/* ===== شاشات 4K أو 32 بوصة ===== */
+@media screen and (min-width: 2560px) {
+  h1 { font-size: 100px; }
+  p { font-size: 42px; }
+  button { font-size: 38px; padding: 30px 70px; }
+  #speech-bubble { width: 700px; height: 260px; font-size: 38px; }
+  #character { width: 600px; height: 800px; }
+
+  /* تعديل تناسبي لصفحة اللعبة */
+  #gameplay-page #character { width: 400px; height: 550px; }
+  #gameplay-page #speech-bubble { width: 440px; height: 180px; font-size: 28px; }
+  #controls-left { margin-left: 25%; }
+}
+/* ===== تقليل حجم الشخصية والفقاعة في أول صفحتين فقط (Welcome + Level Selection) ===== */
+#welcome-page #character,
+#level-selection-page #character {
+  height: 650px; /* ↓ تم تقليلها من 700px إلى 600px */
+}
+
+#welcome-page #speech-bubble,
+#level-selection-page #speech-bubble {
+  height: 190px; /* ↓ تم تقليلها من 230px إلى 190px */
+  width: 560px;  /* ↓ تم تصغير العرض قليلاً أيضًا */
+  font-size: 30px;
+  padding: 55px 70px;
+  margin-top: -110px;
+}
+
+
+/* ===== أزرار سرعة المروحة ===== */
+#fan-speed-buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.fan-btn {
+  background-color: #c6a04f;
+  border: none;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  padding: 12px 25px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.2s;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+}
+
+.fan-btn:hover {
+  background-color: #deb965;
+  transform: scale(1.08);
+}
+
+.fan-btn.active {
+  background-color: #f2d38b;
+  color: #2d2d2d;
+  transform: scale(1.12);
+}
+
+/* ===== أزرار أنواع الكرات ===== */
+#ball-type-buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.ball-btn {
+  background-color: #888;
+  border: none;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  padding: 12px 25px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.2s;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+}
+
+.ball-btn:hover {
+  background-color: #aaa;
+  transform: scale(1.08);
+}
+
+.ball-btn.active {
+  background-color: #fff;
+  color: #2d2d2d;
+  transform: scale(1.12);
+}
+
+
+  </style>
+</head>
+
+<body>
+
+  <!-- الصفحة 1: Welcome -->
+  <div id="welcome-page" class="page active">
+    <h1>🎯 Welcome to Cannon Game!</h1>
+    <p>Hit the target with your cannon in 3 chances!</p>
+    <button id="start-game-btn">Start Game</button>
+
+    <div id="character-container">
+      <div id="character"></div>
+      <div id="speech-bubble">Welcome, sharpshooter! Ready to test your aim?</div>
+    </div>
+  </div>
+
+  <!-- الصفحة 2: Level Selection -->
+  <div id="level-selection-page" class="page">
+    <h1>Select Your Level</h1>
+    <div id="level-buttons">
+      <button class="level-btn" data-level="1">Level 1</button>
+      <button class="level-btn" data-level="2">Level 2</button>
+      <button class="level-btn" data-level="3">Level 3</button>
+      <button class="level-btn" data-level="4">Level 4</button>
+      <button class="level-btn" data-level="5">Level 5</button>
+    </div>
+    <button id="back-to-welcome-btn">Back</button>
+
+    <div id="character-container">
+      <div id="character"></div>
+      <div id="speech-bubble">Choose your challenge wisely, hero!</div>
+    </div>
+  </div>
+
+  <!-- الصفحة 3: Gameplay -->
+  <div id="gameplay-page" class="page">
+  <h2 id="current-level-display" style="font-size: 60px; text-shadow: 3px 3px 8px rgba(0,0,0,0.6);">Level 1</h2>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="game-controls">
+    <div id="controls-left">
+      <label for="angle-slider">Angle: <span id="angle-value">45</span>°</label><br>
+      <input type="range" id="angle-slider" min="0" max="90" value="45"><br><br>
+
+      <label>Fan Speed:</label><br>
+      <div id="fan-speed-buttons">
+        <button class="fan-btn active" data-speed="low">Low</button>
+        <button class="fan-btn" data-speed="medium">Medium</button>
+        <button class="fan-btn" data-speed="high">High</button>
+      </div><br><br>
+
+      <label>Ball Type:</label><br>
+      <div id="ball-type-buttons">
+        <button class="ball-btn active" data-type="steel">
+          🪨 Steel
+        </button>
+        <button class="ball-btn" data-type="wood">
+          🪵 Wood
+        </button>
+        <button class="ball-btn" data-type="paper">
+          📄 Paper
+        </button>
+      </div>
+    </div>
+
+    <div id="controls-right">
+      <p>Chances Left: <span id="chances-left">3</span></p>
+      <button id="fire-btn">💨 Blow!</button>
+      <button id="back-to-levels-btn">Back to Levels</button>
+    </div>
+  </div>
+
+  <div id="character-container">
+    <div id="character"></div>
+    <div id="speech-bubble">Adjust your aim... pick your ball... and BLOW!</div>
+  </div>
+</div>
+
+
+
+  <!-- الصفحة 4: Game Over -->
+  <div id="game-over-page" class="page">
+    <h1 id="game-over-message">Game Over!</h1>
+    <div>
+      <button id="retry-btn">Retry Level</button>
+      <button id="next-level-btn" style="display: none;">Next Level</button>
+      <button id="choose-level-btn">Choose Level</button>
+      <button id="return-to-welcome-btn">Return to Welcome</button>
+    </div>
+
+    <div id="character-container">
+      <div id="character"></div>
+      <div id="speech-bubble">Game over? Don’t give up — aim higher next time!</div>
+    </div>
+  </div>
+
+  <script src="js/game.js"></script>
+</body>
+</html>
